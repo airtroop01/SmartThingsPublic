@@ -465,13 +465,25 @@ def print_results(by_category: dict, cafes: list, zip_code: str, radius: float):
         print("DETAILED PRICE LIST (sorted by price within each category):\n")
         print(_tabulate(detail_rows, headers=["Category", "Cafe", "Menu Item", "Price"]))
 
-    # Best deals
+    # Best / Worst deals
     print(f"\n{'━'*62}")
-    print("BEST DEALS — Lowest price found per item:\n")
+    print("BEST & WORST DEALS — Lowest and highest price found per item:\n")
+    deal_rows = []
     for category, entries in by_category.items():
         if entries:
-            best = min(entries, key=lambda x: x["price"])
-            print(f"  {category:<22} ${best['price']:.2f}  →  {best['cafe']}")
+            best  = min(entries, key=lambda x: x["price"])
+            worst = max(entries, key=lambda x: x["price"])
+            deal_rows.append([
+                category,
+                f"${best['price']:.2f}",  best["cafe"][:35],
+                f"${worst['price']:.2f}", worst["cafe"][:35],
+            ])
+        else:
+            deal_rows.append([category, "—", "N/A", "—", "N/A"])
+    print(_tabulate(
+        deal_rows,
+        headers=["Menu Item", "Best Price", "Best Deal At", "Worst Price", "Worst Deal At"],
+    ))
 
     # Cafe list
     print(f"\n{'━'*62}")
@@ -495,7 +507,7 @@ DEMO_DATASETS = {
     "94941": {
         "zip": "94941",
         "city": "Mill Valley, CA",
-        "radius": 5.0,
+        "radius": 7.0,
         "cafes": [
             {
                 "name": "Depot Cafe & Bookstore",
@@ -600,6 +612,82 @@ DEMO_DATASETS = {
                     "Black Coffee":                ("Coffee",           3.00),
                     "Cheeseburger":                ("Cheeseburger",    16.50),
                     "Club Sandwich":               ("Club Sandwich",   16.00),
+                },
+            },
+            # ── 2–7 mile ring: Sausalito, Corte Madera, Larkspur, Tiburon, Fairfax ──
+            {
+                "name": "Bridgeway Cafe",
+                "address": "633 Bridgeway, Sausalito, CA 94965",
+                "distance_miles": 3.8,
+                "menu": {
+                    "Blueberry Pancakes":          ("Pancakes",        15.00),
+                    "Three-Egg Omelette":          ("Omelette",        16.50),
+                    "Bacon & Eggs":                ("Bacon & Eggs",    16.00),
+                    "Side of Bacon":               ("Side of Bacon",    5.50),
+                    "Breakfast Sausage Links":     ("Side of Sausage",  5.50),
+                    "Drip Coffee":                 ("Coffee",           3.25),
+                    "Bridgeway Cheeseburger":      ("Cheeseburger",    17.50),
+                    "Club Sandwich":               ("Club Sandwich",   17.00),
+                },
+            },
+            {
+                "name": "Sam's Anchor Cafe",
+                "address": "27 Main St, Tiburon, CA 94920",
+                "distance_miles": 5.2,
+                "menu": {
+                    "Sam's Pancakes":              ("Pancakes",        17.50),
+                    "Dungeness Crab Omelette":     ("Omelette",        24.00),
+                    "Bacon & Egg Plate":           ("Bacon & Eggs",    18.50),
+                    "Applewood Bacon Side":        ("Side of Bacon",    7.50),
+                    "Chicken Apple Sausage":       ("Side of Sausage",  7.00),
+                    "House Brewed Coffee":         ("Coffee",           4.50),
+                    "Anchor Cheeseburger":         ("Cheeseburger",    23.00),
+                    "Sam's Club Sandwich":         ("Club Sandwich",   22.50),
+                },
+            },
+            {
+                "name": "Book Passage Cafe",
+                "address": "51 Tamal Vista Blvd, Corte Madera, CA 94925",
+                "distance_miles": 4.5,
+                "menu": {
+                    "Buttermilk Pancakes":         ("Pancakes",        14.00),
+                    "Spinach Omelette":            ("Omelette",        15.00),
+                    "Bacon & Eggs Breakfast":      ("Bacon & Eggs",    14.50),
+                    "Bacon Side":                  ("Side of Bacon",    4.75),
+                    "Sausage Patty Side":          ("Side of Sausage",  4.75),
+                    "Black Coffee":                ("Coffee",           3.50),
+                    "Classic Cheeseburger":        ("Cheeseburger",    16.00),
+                    "Turkey Club":                 ("Club Sandwich",   15.50),
+                },
+            },
+            {
+                "name": "Lark Creek Restaurant",
+                "address": "234 Magnolia Ave, Larkspur, CA 94939",
+                "distance_miles": 5.0,
+                "menu": {
+                    "Lemon Ricotta Pancakes":      ("Pancakes",        18.00),
+                    "Wild Mushroom Omelette":      ("Omelette",        19.00),
+                    "Prosciutto & Farm Eggs":      ("Bacon & Eggs",    20.00),
+                    "Niman Ranch Bacon":           ("Side of Bacon",    8.00),
+                    "Pork Sausage Side":           ("Side of Sausage",  7.50),
+                    "Pour-Over Coffee":            ("Coffee",           5.75),
+                    "Lark Creek Cheeseburger":     ("Cheeseburger",    24.00),
+                    "Lark Creek Club":             ("Club Sandwich",   23.00),
+                },
+            },
+            {
+                "name": "Gestalt Haus Fairfax",
+                "address": "28 Bolinas Rd, Fairfax, CA 94930",
+                "distance_miles": 6.5,
+                "menu": {
+                    "German Pancakes":             ("Pancakes",        13.50),
+                    "Farmer's Omelette":           ("Omelette",        14.50),
+                    "Bacon & Eggs Platter":        ("Bacon & Eggs",    13.00),
+                    "Crispy Bacon (3 strips)":     ("Side of Bacon",    4.50),
+                    "Bratwurst Side":              ("Side of Sausage",  6.00),
+                    "Coffee":                      ("Coffee",           3.00),
+                    "Gestalt Cheeseburger":        ("Cheeseburger",    15.50),
+                    "Club Sandwich":               ("Club Sandwich",   14.50),
                 },
             },
         ],
