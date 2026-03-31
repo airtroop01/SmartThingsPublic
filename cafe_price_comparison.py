@@ -424,35 +424,60 @@ def _tabulate(rows, headers, tablefmt="rounded_outline"):
     return "\n".join(lines)
 
 
-def print_results(by_category: dict, cafes: list, zip_code: str, radius: float):
+def print_results(by_category: dict, cafes: list, zip_code: str, radius: float,
+                  reference_cafe: str = None):
     total_cafes_with_data = sum(1 for c in cafes if c.menu_items)
+
+    ref_label = reference_cafe if reference_cafe else None
 
     print(f"\n{'━'*62}")
     print(f"  PRICE COMPARISON  |  Zip: {zip_code}  |  Radius: {radius} mi")
     print(f"  Cafes searched: {len(cafes)}  |  Cafes with menu data: {total_cafes_with_data}")
+    if ref_label:
+        print(f"  Reference cafe:   {ref_label}")
     print(f"{'━'*62}")
+
+    # Build reference cafe price lookup: category → price (lowest if multiple items)
+    ref_prices = {}
+    if ref_label:
+        for category, entries in by_category.items():
+            ref_entries = [e for e in entries if e["cafe"] == ref_label]
+            if ref_entries:
+                ref_prices[category] = min(e["price"] for e in ref_entries)
 
     # Summary table
     summary_rows = []
+    summary_headers = ["Menu Item", "Min", "Max", "Avg", "Median"]
+    if ref_label:
+        # Shorten to fit: strip "Mill Valley " prefix if present
+        short_ref = ref_label.replace("Mill Valley ", "MV ")
+        summary_headers.append(short_ref)
+    summary_headers.append("# Found")
+
     for category, entries in by_category.items():
         if not entries:
-            summary_rows.append([category, "—", "—", "—", 0])
+            row = [category, "—", "—", "—", "—"]
+            if ref_label:
+                row.append("—")
+            row.append(0)
         else:
             prices = [e["price"] for e in entries]
-            summary_rows.append([
+            ref_val = f"${ref_prices[category]:.2f}" if category in ref_prices else "N/A"
+            row = [
                 category,
                 f"${min(prices):.2f}",
                 f"${max(prices):.2f}",
                 f"${statistics.mean(prices):.2f}",
                 f"${statistics.median(prices):.2f}" if len(prices) > 1 else "—",
-                len(entries),
-            ])
+            ]
+            if ref_label:
+                row.append(ref_val)
+            row.append(len(entries))
+        summary_rows.append(row)
 
-    print("\nSUMMARY — Min / Max / Avg / Median across all cafes:\n")
-    print(_tabulate(
-        summary_rows,
-        headers=["Menu Item", "Min", "Max", "Avg", "Median", "# Found"],
-    ))
+    ref_note = f" ('{short_ref}' column = reference cafe price)" if ref_label else ""
+    print(f"\nSUMMARY — Min / Max / Avg / Median across all cafes{ref_note}:\n")
+    print(_tabulate(summary_rows, headers=summary_headers))
 
     # Detail table
     detail_rows = []
@@ -507,7 +532,7 @@ DEMO_DATASETS = {
     "94941": {
         "zip": "94941",
         "city": "Mill Valley, CA",
-        "radius": 7.0,
+        "radius": 5.0,
         "cafes": [
             {
                 "name": "Depot Cafe & Bookstore",
@@ -614,7 +639,39 @@ DEMO_DATASETS = {
                     "Club Sandwich":               ("Club Sandwich",   16.00),
                 },
             },
-            # ── 2–7 mile ring: Sausalito, Corte Madera, Larkspur, Tiburon, Fairfax ──
+            # ── Tam Junction (~2.5 mi) ──
+            {
+                "name": "Dipsea Cafe",
+                "address": "200 Shoreline Hwy, Mill Valley, CA 94941",
+                "distance_miles": 2.5,
+                "menu": {
+                    "Dipsea Pancakes":             ("Pancakes",        15.00),
+                    "Dipsea Omelette":             ("Omelette",        16.00),
+                    "Bacon & Eggs":                ("Bacon & Eggs",    15.50),
+                    "Side of Bacon":               ("Side of Bacon",    5.50),
+                    "Sausage Links":               ("Side of Sausage",  5.50),
+                    "House Coffee":                ("Coffee",           3.50),
+                    "Dipsea Cheeseburger":         ("Cheeseburger",    17.00),
+                    "Club Sandwich":               ("Club Sandwich",   17.50),
+                },
+            },
+            # ── Reference cafe (also included in full comparison) ──
+            {
+                "name": "Mill Valley Coffee Shop",
+                "address": "17 Madrona St, Mill Valley, CA 94941",
+                "distance_miles": 0.4,
+                "menu": {
+                    "Buttermilk Pancakes":         ("Pancakes",        14.00),
+                    "Two-Egg Omelette":            ("Omelette",        15.00),
+                    "Bacon & Eggs (2+2)":          ("Bacon & Eggs",    14.50),
+                    "Side of Bacon (2 strips)":    ("Side of Bacon",    5.00),
+                    "Sausage Patty":               ("Side of Sausage",  4.75),
+                    "Drip Coffee":                 ("Coffee",           3.25),
+                    "Classic Cheeseburger":        ("Cheeseburger",    16.00),
+                    "Club Sandwich":               ("Club Sandwich",   16.50),
+                },
+            },
+            # ── Sausalito (~3.8 mi) ──
             {
                 "name": "Bridgeway Cafe",
                 "address": "633 Bridgeway, Sausalito, CA 94965",
@@ -630,67 +687,8 @@ DEMO_DATASETS = {
                     "Club Sandwich":               ("Club Sandwich",   17.00),
                 },
             },
-            {
-                "name": "Sam's Anchor Cafe",
-                "address": "27 Main St, Tiburon, CA 94920",
-                "distance_miles": 5.2,
-                "menu": {
-                    "Sam's Pancakes":              ("Pancakes",        17.50),
-                    "Dungeness Crab Omelette":     ("Omelette",        24.00),
-                    "Bacon & Egg Plate":           ("Bacon & Eggs",    18.50),
-                    "Applewood Bacon Side":        ("Side of Bacon",    7.50),
-                    "Chicken Apple Sausage":       ("Side of Sausage",  7.00),
-                    "House Brewed Coffee":         ("Coffee",           4.50),
-                    "Anchor Cheeseburger":         ("Cheeseburger",    23.00),
-                    "Sam's Club Sandwich":         ("Club Sandwich",   22.50),
-                },
-            },
-            {
-                "name": "Book Passage Cafe",
-                "address": "51 Tamal Vista Blvd, Corte Madera, CA 94925",
-                "distance_miles": 4.5,
-                "menu": {
-                    "Buttermilk Pancakes":         ("Pancakes",        14.00),
-                    "Spinach Omelette":            ("Omelette",        15.00),
-                    "Bacon & Eggs Breakfast":      ("Bacon & Eggs",    14.50),
-                    "Bacon Side":                  ("Side of Bacon",    4.75),
-                    "Sausage Patty Side":          ("Side of Sausage",  4.75),
-                    "Black Coffee":                ("Coffee",           3.50),
-                    "Classic Cheeseburger":        ("Cheeseburger",    16.00),
-                    "Turkey Club":                 ("Club Sandwich",   15.50),
-                },
-            },
-            {
-                "name": "Lark Creek Restaurant",
-                "address": "234 Magnolia Ave, Larkspur, CA 94939",
-                "distance_miles": 5.0,
-                "menu": {
-                    "Lemon Ricotta Pancakes":      ("Pancakes",        18.00),
-                    "Wild Mushroom Omelette":      ("Omelette",        19.00),
-                    "Prosciutto & Farm Eggs":      ("Bacon & Eggs",    20.00),
-                    "Niman Ranch Bacon":           ("Side of Bacon",    8.00),
-                    "Pork Sausage Side":           ("Side of Sausage",  7.50),
-                    "Pour-Over Coffee":            ("Coffee",           5.75),
-                    "Lark Creek Cheeseburger":     ("Cheeseburger",    24.00),
-                    "Lark Creek Club":             ("Club Sandwich",   23.00),
-                },
-            },
-            {
-                "name": "Gestalt Haus Fairfax",
-                "address": "28 Bolinas Rd, Fairfax, CA 94930",
-                "distance_miles": 6.5,
-                "menu": {
-                    "German Pancakes":             ("Pancakes",        13.50),
-                    "Farmer's Omelette":           ("Omelette",        14.50),
-                    "Bacon & Eggs Platter":        ("Bacon & Eggs",    13.00),
-                    "Crispy Bacon (3 strips)":     ("Side of Bacon",    4.50),
-                    "Bratwurst Side":              ("Side of Sausage",  6.00),
-                    "Coffee":                      ("Coffee",           3.00),
-                    "Gestalt Cheeseburger":        ("Cheeseburger",    15.50),
-                    "Club Sandwich":               ("Club Sandwich",   14.50),
-                },
-            },
         ],
+        "reference_cafe": "Mill Valley Coffee Shop",
     },
     # Generic fallback dataset (original demo data)
     "default": {
@@ -786,7 +784,8 @@ def run_demo(zip_code: str = "default", radius: float = None):
                 })
         cafes.append(cafe)
 
-    print_results(by_category, cafes, zip_code=dataset["zip"], radius=radius)
+    print_results(by_category, cafes, zip_code=dataset["zip"], radius=radius,
+                  reference_cafe=dataset.get("reference_cafe"))
 
 
 # ─────────────────────────────────────────────────────────────────────────────
