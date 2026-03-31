@@ -489,46 +489,216 @@ def print_results(by_category: dict, cafes: list, zip_code: str, radius: float):
 # Demo mode
 # ─────────────────────────────────────────────────────────────────────────────
 
-def run_demo():
-    """Show a demo with hardcoded sample data so you can see the output format."""
-    print("Running in DEMO mode with sample data (zip 10001, 5 miles).\n")
+# Hardcoded demo datasets keyed by zip code.
+# 94941 uses real Mill Valley / Marin County establishments with realistic prices.
+DEMO_DATASETS = {
+    "94941": {
+        "zip": "94941",
+        "city": "Mill Valley, CA",
+        "radius": 5.0,
+        "cafes": [
+            {
+                "name": "Depot Cafe & Bookstore",
+                "address": "87 Throckmorton Ave, Mill Valley, CA 94941",
+                "distance_miles": 0.3,
+                "menu": {
+                    # actual item names intentionally realistic
+                    "Buttermilk Pancakes":        ("Pancakes",        16.00),
+                    "Veggie Omelette":             ("Omelette",        17.50),
+                    "Bacon & Eggs Plate":          ("Bacon & Eggs",    18.00),
+                    "Side of Bacon (3 strips)":    ("Side of Bacon",    6.50),
+                    "Breakfast Sausage (2 links)": ("Side of Sausage",  6.00),
+                    "Drip Coffee":                 ("Coffee",           4.25),
+                    "Depot Cheeseburger":          ("Cheeseburger",    19.00),
+                    "Club Sandwich":               ("Club Sandwich",   18.50),
+                },
+            },
+            {
+                "name": "Equator Coffees Mill Valley",
+                "address": "27 Madrona St, Mill Valley, CA 94941",
+                "distance_miles": 0.5,
+                "menu": {
+                    "House Drip Coffee":           ("Coffee",           4.75),
+                    "Avocado Toast w/ Egg":        ("Bacon & Eggs",    15.00),
+                    "Almond Croissant":            (None,               5.50),   # no match
+                    "Ham & Cheese Croissant":      (None,               6.25),
+                },
+            },
+            {
+                "name": "Avatar's Restaurant",
+                "address": "15 Madrona St, Mill Valley, CA 94941",
+                "distance_miles": 0.6,
+                "menu": {
+                    "Fluffy Pancake Stack":        ("Pancakes",        15.50),
+                    "Garden Omelette":             ("Omelette",        16.00),
+                    "Coffee (bottomless)":         ("Coffee",           3.75),
+                    "Classic Cheeseburger":        ("Cheeseburger",    18.50),
+                    "Side of Turkey Sausage":      ("Side of Sausage",  5.50),
+                },
+            },
+            {
+                "name": "Joe's Taco Lounge & Salsaria",
+                "address": "382 Miller Ave, Mill Valley, CA 94941",
+                "distance_miles": 0.9,
+                "menu": {
+                    "Breakfast Burrito w/ Bacon":  ("Bacon & Eggs",    14.00),
+                    "Bacon Side":                  ("Side of Bacon",    5.00),
+                    "House Coffee":                ("Coffee",           3.50),
+                    "Cheeseburger Deluxe":         ("Cheeseburger",    17.00),
+                },
+            },
+            {
+                "name": "Bungalow 44",
+                "address": "44 E Blithedale Ave, Mill Valley, CA 94941",
+                "distance_miles": 1.1,
+                "menu": {
+                    "Short Stack Pancakes":        ("Pancakes",        17.00),
+                    "Smoked Salmon Omelette":      ("Omelette",        21.00),
+                    "Bacon & Egg Sandwich":        ("Bacon & Eggs",    17.50),
+                    "Crispy Bacon (4 strips)":     ("Side of Bacon",    7.00),
+                    "Pork Sausage Links":          ("Side of Sausage",  6.50),
+                    "Brewed Coffee":               ("Coffee",           5.00),
+                    "Bungalow Cheeseburger":       ("Cheeseburger",    22.00),
+                    "Club Sandwich":               ("Club Sandwich",   21.00),
+                },
+            },
+            {
+                "name": "Le Marais Bakery Marin",
+                "address": "100 Throckmorton Ave, Mill Valley, CA 94941",
+                "distance_miles": 1.4,
+                "menu": {
+                    "Pain Perdu (French Toast)":   ("Pancakes",        18.00),
+                    "Croque Madame Omelette":      ("Omelette",        19.50),
+                    "Café Americain":              ("Coffee",           5.50),
+                    "Croque Club":                 ("Club Sandwich",   22.00),
+                    "Saucisson Breakfast Side":    ("Side of Sausage",  7.00),
+                },
+            },
+            {
+                "name": "Piazza D'Angelo",
+                "address": "22 Miller Ave, Mill Valley, CA 94941",
+                "distance_miles": 1.6,
+                "menu": {
+                    "Ricotta Pancakes":            ("Pancakes",        19.00),
+                    "Frittata Omelette":           ("Omelette",        18.00),
+                    "Espresso (double)":           ("Coffee",           5.25),
+                    "Angelo Cheeseburger":         ("Cheeseburger",    21.50),
+                    "Club Panino":                 ("Club Sandwich",   19.50),
+                    "Prosciutto & Egg":            ("Bacon & Eggs",    19.00),
+                },
+            },
+            {
+                "name": "Tamalpie",
+                "address": "44 Corte Madera Ave, Mill Valley, CA 94941",
+                "distance_miles": 2.1,
+                "menu": {
+                    "Pancake Breakfast":           ("Pancakes",        14.50),
+                    "Western Omelette":            ("Omelette",        15.50),
+                    "Bacon & Eggs (2+2)":          ("Bacon & Eggs",    15.00),
+                    "Bacon Side":                  ("Side of Bacon",    5.50),
+                    "Sausage Patty":               ("Side of Sausage",  5.00),
+                    "Black Coffee":                ("Coffee",           3.00),
+                    "Cheeseburger":                ("Cheeseburger",    16.50),
+                    "Club Sandwich":               ("Club Sandwich",   16.00),
+                },
+            },
+        ],
+    },
+    # Generic fallback dataset (original demo data)
+    "default": {
+        "zip": "10001",
+        "city": "New York, NY",
+        "radius": 5.0,
+        "cafes": [
+            {
+                "name": "Morning Star Diner",
+                "address": "100 Main St, New York, NY",
+                "distance_miles": 0.5,
+                "menu": {
+                    "Pancakes": ("Pancakes", 10.99), "Omelette": ("Omelette", 12.50),
+                    "Coffee": ("Coffee", 2.99), "Bacon & Eggs Plate": ("Bacon & Eggs", 11.50),
+                    "Club Sandwich": ("Club Sandwich", 13.99),
+                },
+            },
+            {
+                "name": "The Cozy Cup Cafe",
+                "address": "200 Broadway, New York, NY",
+                "distance_miles": 1.3,
+                "menu": {
+                    "Pancakes": ("Pancakes", 9.99), "Drip Coffee": ("Coffee", 3.50),
+                    "Side of Bacon": ("Side of Bacon", 4.50),
+                    "Cheeseburger": ("Cheeseburger", 14.99),
+                },
+            },
+            {
+                "name": "Sunrise Kitchen",
+                "address": "350 5th Ave, New York, NY",
+                "distance_miles": 2.1,
+                "menu": {
+                    "Buttermilk Pancakes": ("Pancakes", 12.00),
+                    "Veggie Omelette": ("Omelette", 13.00), "House Coffee": ("Coffee", 2.50),
+                    "Bacon & Eggs": ("Bacon & Eggs", 12.00),
+                    "Club Sandwich": ("Club Sandwich", 14.50),
+                    "Breakfast Sausage": ("Side of Sausage", 4.99),
+                },
+            },
+            {
+                "name": "The Griddle House",
+                "address": "480 Park Ave, New York, NY",
+                "distance_miles": 2.9,
+                "menu": {
+                    "Short Stack": ("Pancakes", 8.99), "Western Omelette": ("Omelette", 11.00),
+                    "Crispy Bacon Side": ("Side of Bacon", 3.99),
+                    "Sausage Links": ("Side of Sausage", 3.99),
+                    "Brewed Coffee": ("Coffee", 2.00),
+                    "Classic Cheeseburger": ("Cheeseburger", 12.99),
+                },
+            },
+            {
+                "name": "Maple Street Breakfast",
+                "address": "600 Lexington Ave, New York, NY",
+                "distance_miles": 3.7,
+                "menu": {
+                    "Signature Omelette": ("Omelette", 14.00),
+                    "Bacon & Eggs": ("Bacon & Eggs", 13.50),
+                    "Club Sandwich": ("Club Sandwich", 15.99),
+                    "Pour-Over Coffee": ("Coffee", 3.25),
+                    "Smash Cheeseburger": ("Cheeseburger", 16.00),
+                },
+            },
+        ],
+    },
+}
 
-    SAMPLE = {
-        "Morning Star Diner": {
-            "Pancakes": 10.99, "Omelette": 12.50, "Coffee": 2.99,
-            "Bacon & Eggs": 11.50, "Club Sandwich": 13.99,
-        },
-        "The Cozy Cup Cafe": {
-            "Pancakes": 9.99, "Coffee": 3.50, "Side of Bacon": 4.50,
-            "Cheeseburger": 14.99,
-        },
-        "Sunrise Kitchen": {
-            "Pancakes": 12.00, "Omelette": 13.00, "Coffee": 2.50,
-            "Bacon & Eggs": 12.00, "Club Sandwich": 14.50, "Side of Sausage": 4.99,
-        },
-        "The Griddle House": {
-            "Pancakes": 8.99, "Omelette": 11.00, "Side of Bacon": 3.99,
-            "Side of Sausage": 3.99, "Coffee": 2.00, "Cheeseburger": 12.99,
-        },
-        "Maple Street Breakfast": {
-            "Omelette": 14.00, "Bacon & Eggs": 13.50, "Club Sandwich": 15.99,
-            "Coffee": 3.25, "Cheeseburger": 16.00,
-        },
-    }
+
+def run_demo(zip_code: str = "default", radius: float = None):
+    """Show a demo using a built-in dataset. Uses real Mill Valley cafes for zip 94941."""
+    dataset = DEMO_DATASETS.get(zip_code) or DEMO_DATASETS["default"]
+    if radius is None:
+        radius = dataset["radius"]
+
+    print(f"Running in DEMO mode — {dataset['city']} (zip {dataset['zip']}, {radius} mi)\n")
+    print("  Note: Prices are representative; run without --demo for live scraped data.\n")
 
     by_category = {cat: [] for cat in MENU_CATEGORIES}
     cafes = []
-    for i, (cafe_name, menu) in enumerate(SAMPLE.items()):
-        cafe = Cafe(name=cafe_name, address=f"{i+100} Main St, New York, NY",
-                    distance_miles=round(0.5 + i * 0.8, 1), lat=40.75, lon=-73.99)
-        for cat, price in menu.items():
-            item = MenuItem(name=cat, price=price, cafe_name=cafe_name, category=cat)
-            cafe.menu_items.append(item)
-            if cat in by_category:
-                by_category[cat].append({"cafe": cafe_name, "item": cat, "price": price})
+
+    for spec in dataset["cafes"]:
+        cafe = Cafe(
+            name=spec["name"], address=spec["address"],
+            distance_miles=spec["distance_miles"], lat=0.0, lon=0.0,
+        )
+        for item_name, (category, price) in spec["menu"].items():
+            menu_item = MenuItem(name=item_name, price=price,
+                                 cafe_name=spec["name"], category=category)
+            cafe.menu_items.append(menu_item)
+            if category and category in by_category:
+                by_category[category].append({
+                    "cafe": spec["name"], "item": item_name, "price": price,
+                })
         cafes.append(cafe)
 
-    print_results(by_category, cafes, zip_code="10001", radius=5.0)
+    print_results(by_category, cafes, zip_code=dataset["zip"], radius=radius)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -547,7 +717,9 @@ def main():
     parser.add_argument("--max-cafes", type=int, default=15,
                         help="Max cafes to check menus for (default: 15)")
     parser.add_argument("--demo",      action="store_true",
-                        help="Run with built-in sample data (no API key required)")
+                        help="Run with built-in sample data (no API key required). "
+                             "Combine with --zip for location-specific demo data "
+                             "(94941 has real Mill Valley cafes).")
     args = parser.parse_args()
 
     print("\n╔══════════════════════════════════════════════╗")
@@ -555,7 +727,7 @@ def main():
     print("╚══════════════════════════════════════════════╝")
 
     if args.demo:
-        run_demo()
+        run_demo(zip_code=args.zip or "default", radius=args.miles)
         return
 
     # ── Collect inputs ────────────────────────────────────────────────────────
@@ -577,14 +749,18 @@ def main():
         print("Error: Radius must be between 1 and 100 miles.")
         sys.exit(1)
 
+    def _prompt_yelp_key() -> Optional[str]:
+        if not sys.stdin.isatty():
+            return None
+        return input(
+            "\nEnter Yelp API key for better results (press Enter to skip and use "
+            "OpenStreetMap): "
+        ).strip() or None
+
     yelp_key = (
         args.yelp_key
         or os.environ.get("YELP_API_KEY")
-        or input(
-            "\nEnter Yelp API key for better results (press Enter to skip and use "
-            "OpenStreetMap): "
-        ).strip()
-        or None
+        or _prompt_yelp_key()
     )
     if not yelp_key:
         print("  No Yelp key provided — using OpenStreetMap data (results may vary).")
